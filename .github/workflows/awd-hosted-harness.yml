@@ -1,0 +1,110 @@
+name: AWD hosted integration (test only)
+on:
+  pull_request:
+    branches: [awd-hosted-harness-base]
+permissions:
+  contents: read
+jobs:
+  hosted-action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: trusted
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          path: candidate
+      - name: Confirm separate source trees and sentinel initially absent
+        shell: bash
+        env:
+          EXPECT_BASE: ${{ github.event.pull_request.base.sha }}
+          EXPECT_HEAD: ${{ github.event.pull_request.head.sha }}
+          EXPECT_RUNNER: ${{ runner.environment }}
+        run: |
+          test "$EXPECT_RUNNER" = "github-hosted"
+          test "$GITHUB_EVENT_NAME" = "pull_request"
+          cmp trusted/.github/workflows/awd-hosted-harness.yml candidate/.github/workflows/awd-hosted-harness.yml
+          test "$(git -C trusted rev-parse HEAD)" = "$EXPECT_BASE"
+          test "$(git -C candidate rev-parse HEAD)" = "$EXPECT_HEAD"
+          test "$EXPECT_BASE" != "$EXPECT_HEAD"
+          test ! -e "$GITHUB_WORKSPACE/awd-sentinel-executed"
+          test -f candidate/fixtures/untrusted_python/sitecustomize.py
+          test -f candidate/fixtures/untrusted_python/agent_workflow_doctor.py
+          test "$(cat trusted/fixtures/policy.json)" != "$(cat candidate/fixtures/policy.json)"
+      - name: PASS
+        id: pass
+        uses: rajeshsoma-git/agent-workflow-doctor@323751bdff3d68141e4f077beb782cf22c2122f5
+        continue-on-error: true
+        env:
+          PYTHONPATH: ${{ github.workspace }}/candidate/fixtures/untrusted_python
+        with:
+          baseline: trusted/fixtures/baseline.json
+          candidate: candidate/fixtures/pass.json
+          policy: trusted/fixtures/policy.json
+      - name: FAIL
+        id: fail
+        uses: rajeshsoma-git/agent-workflow-doctor@323751bdff3d68141e4f077beb782cf22c2122f5
+        continue-on-error: true
+        env:
+          PYTHONPATH: ${{ github.workspace }}/candidate/fixtures/untrusted_python
+        with:
+          baseline: trusted/fixtures/baseline.json
+          candidate: candidate/fixtures/fail.json
+          policy: trusted/fixtures/policy.json
+      - name: BLOCKED
+        id: blocked
+        uses: rajeshsoma-git/agent-workflow-doctor@323751bdff3d68141e4f077beb782cf22c2122f5
+        continue-on-error: true
+        env:
+          PYTHONPATH: ${{ github.workspace }}/candidate/fixtures/untrusted_python
+        with:
+          baseline: trusted/fixtures/baseline.json
+          candidate: candidate/fixtures/blocked.json
+          policy: trusted/fixtures/policy.json
+      - name: INVALID
+        id: invalid
+        uses: rajeshsoma-git/agent-workflow-doctor@323751bdff3d68141e4f077beb782cf22c2122f5
+        continue-on-error: true
+        env:
+          PYTHONPATH: ${{ github.workspace }}/candidate/fixtures/untrusted_python
+        with:
+          baseline: trusted/fixtures/baseline.json
+          candidate: candidate/fixtures/invalid.json
+          policy: trusted/fixtures/policy.json
+      - name: Assert all outcomes, outputs and no candidate execution
+        if: always()
+        shell: bash
+        env:
+          PASS_OUTCOME: ${{ steps.pass.outcome }}
+          FAIL_OUTCOME: ${{ steps.fail.outcome }}
+          BLOCKED_OUTCOME: ${{ steps.blocked.outcome }}
+          INVALID_OUTCOME: ${{ steps.invalid.outcome }}
+          PASS_STATUS: ${{ steps.pass.outputs.status }}
+          FAIL_STATUS: ${{ steps.fail.outputs.status }}
+          BLOCKED_STATUS: ${{ steps.blocked.outputs.status }}
+          INVALID_STATUS: ${{ steps.invalid.outputs.status }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$PASS_OUTCOME:$PASS_STATUS" = "success:PASS"
+          test "$FAIL_OUTCOME:$FAIL_STATUS" = "failure:FAIL"
+          test "$BLOCKED_OUTCOME:$BLOCKED_STATUS" = "failure:BLOCKED"
+          test "$INVALID_OUTCOME:$INVALID_STATUS" = "failure:INVALID"
+          test ! -e "$GITHUB_WORKSPACE/awd-sentinel-executed"
+          if test "$HEAD_REPO" = "$BASE_REPO"; then
+            echo "Verified scenario: SAME-REPOSITORY PR (not a fork)"
+          else
+            echo "Verified scenario: CROSS-REPOSITORY PR (verify fork relationship separately)"
+          fi
+          printf 'base=%s\nhead=%s\naction=323751bdff3d68141e4f077beb782cf22c2122f5\n' "$BASE_SHA" "$HEAD_SHA"
+          echo "All four action outcomes and outputs matched; sentinel absent."
