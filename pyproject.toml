@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-workflow-doctor"
-version = "0.3.0a0"
+version = "0.5.0a0"
 description = "Offline agent workflow analysis, regression budgets and visual debugging"
 readme = "README.md"
 requires-python = ">=3.10"
