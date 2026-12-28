@@ -1,0 +1,81 @@
+name: TestPyPI release preview (v0.3.0a0)
+# DO NOT merge or dispatch upload until TestPyPI ownership and the protected
+# main-only testpypi environment have been configured and reviewed.
+# Fixed artifact from successful build-only run 52395568821; source 7903ce2.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/testpypi-release.yml']
+  workflow_dispatch:
+    inputs:
+      confirm_test_upload:
+        description: 'Upload the pinned v0.3.0a0 artifacts to TestPyPI only'
+        type: boolean
+        default: false
+        required: true
+permissions: {}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: rajeshsoma-git/agent-workflow-doctor
+          run-id: '52395568821'
+          artifact-ids: '18091074482'
+          path: release-input
+          merge-multiple: true
+      - name: Verify pinned package files and SHA256 digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d release-input/dist
+          test "$(find release-input -type l | wc -l)" -eq 0
+          test "$(find release-input/dist -mindepth 1 | wc -l)" -eq 2
+          cd release-input
+          printf '%s\n' \
+            'c3284901b600918376ed29afc211a8114207ac52ace9b3681e959f06163bfca6  dist/agent_workflow_doctor-0.3.0a0-py3-none-any.whl' \
+            '1de1b7e9e2a518885da8bcc91c095ade24371359729724ab70ec6e8141cb0a5c  dist/agent_workflow_doctor-0.3.0a0.tar.gz' | sha256sum -c -
+  publish-testpypi:
+    needs: verify
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'rajeshsoma-git/agent-workflow-doctor' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.confirm_test_upload == true
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: rajeshsoma-git/agent-workflow-doctor
+          run-id: '52395568821'
+          artifact-ids: '18091074482'
+          path: release-input
+          merge-multiple: true
+      - name: Reverify exact bytes before upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d release-input/dist
+          test "$(find release-input -type l | wc -l)" -eq 0
+          test "$(find release-input/dist -mindepth 1 | wc -l)" -eq 2
+          cd release-input
+          printf '%s\n' \
+            'c3284901b600918376ed29afc211a8114207ac52ace9b3681e959f06163bfca6  dist/agent_workflow_doctor-0.3.0a0-py3-none-any.whl' \
+            '1de1b7e9e2a518885da8bcc91c095ade24371359729724ab70ec6e8141cb0a5c  dist/agent_workflow_doctor-0.3.0a0.tar.gz' | sha256sum -c -
+      - name: Upload to TestPyPI only
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: release-input/dist/
+          verify-metadata: true
+          skip-existing: false
+          attestations: true
