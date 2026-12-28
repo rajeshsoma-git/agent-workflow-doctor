@@ -7,6 +7,7 @@ from .core import analyze, compare, rank_speedups, WorkflowError
 from . import __version__
 from .regression import check_regression
 from .report import render_report
+from .otel import summarize, explicit_workflow
 
 MAX_BYTES = 1024 * 1024
 
@@ -14,7 +15,7 @@ def _pairs(items):
     out = {}
     for k, v in items:
         if k in out:
-            raise WorkflowError(f"duplicate JSON key: {k}")
+            raise WorkflowError("duplicate JSON key")
         out[k] = v
     return out
 
@@ -48,6 +49,11 @@ def main(argv=None):
     report.add_argument("candidate", nargs="?")
     report.add_argument("--policy")
     report.add_argument("--output", required=True, help="new HTML path (will not overwrite)")
+    otel = sub.add_parser("otel-summary", help="summarize local OTLP/HTTP JSON timing observations")
+    otel.add_argument("workflow", help="local OTLP trace request JSON (no upload)")
+    convert = sub.add_parser("otel-workflow", help="map spans to a model with explicit dependencies; durations rounded UP to whole milliseconds")
+    convert.add_argument("workflow", help="local OTLP trace request JSON")
+    convert.add_argument("--manifest", required=True, help="attested finish-to-start graph; each positive duration is rounded up (1 ns becomes 1 ms), not measured equivalence")
     args = p.parse_args(argv)
     try:
         raw = load(args.workflow)
@@ -57,6 +63,10 @@ def main(argv=None):
             result = compare(raw, load(args.overrides))
         elif args.command == "rank":
             result = rank_speedups(raw, args.factor)
+        elif args.command == "otel-summary":
+            result = summarize(raw)
+        elif args.command == "otel-workflow":
+            result = explicit_workflow(raw, load(args.manifest))
         elif args.command == "check":
             result = check_regression(raw, load(args.candidate), load(args.policy))
             print(json.dumps(result, indent=2, allow_nan=False))
