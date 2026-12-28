@@ -32,6 +32,8 @@ Expected synthetic baseline: 600000 ms; faster pricing alone: 600000 ms. No perf
 
 ## Scenario optimizer (development preview)
 
+[Open the interactive scenario lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) (synthetic examples only). Adjust latency and cost budgets, inspect all decisions, and download the exact inputs for CLI reproduction. No install or API key needed.
+
 Compare explicit hypothetical alternatives against duration and cost budgets, and
 see the non-dominated trade-offs with the exact reasons an option is blocked or
 infeasible. This is a **source-only development preview**; the tagged v0.3 alpha
