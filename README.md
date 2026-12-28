@@ -6,7 +6,7 @@ A deterministic, dependency-only preflight simulator for AI agent workflows. Mod
 
 No LLM API key. No telemetry. No service to deploy. No runtime dependencies.
 
-> **Status:** v0.1.0 experimental. This is a planning tool, not a production observability system or proof of measured speedups.
+> **Status:** v0.2.0 preview. Model-based regression checks and a local interactive debugger. This is not a runtime observability system or proof of measured speedups.
 
 ## Try it in 60 seconds
 
@@ -45,6 +45,51 @@ flowchart TD
 
 These are deterministic calculations for assumed durations, not measured application performance. The model assumes independent parallel branches and unlimited capacity.
 
+## New in v0.2: catch a regression before deployment
+
+Compare full baseline and candidate workflow definitions against explicit budgets:
+
+```sh
+workflow-doctor check examples/regression-baseline.json examples/regression-candidate.json --policy examples/regression-policy.json
+```
+
+The supplied synthetic candidate increases modeled duration from 5.7 s to 7.9 s and declared cost from $0.013 to $0.020. It exceeds the example budgets, so the command returns exit code **1**. This says nothing about production latency, model quality, or equivalent business outcomes.
+
+Generate an offline interactive report:
+
+```sh
+workflow-doctor report examples/regression-baseline.json examples/regression-candidate.json --policy examples/regression-policy.json --output report.html
+```
+
+Open the generated file in your browser (no server or network). Switch between versions, filter task IDs, isolate critical tasks, and inspect predecessor/successor links, timings, slack and budget outcomes. The timeline shares one scale across versions. The report contains declared task data; do not publish confidential inputs. The report refuses to overwrite an existing file.
+
+### Budget policy contract
+
+```json
+{
+  "max_makespan_increase_bps": 1000,
+  "max_cost_increase_bps": 1500,
+  "max_makespan_ms": 6500,
+  "max_total_cost_microusd": 16000
+}
+```
+
+At least one budget is required. All configured budgets must pass. Relative limits are basis points (100 = 1%); thresholds are checked with exact integer arithmetic, inclusive of the limit. Absolute cost needs complete candidate costs; relative cost needs both totals. An unknown cost blocks a configured cost gate, never becomes zero. A zero baseline under a relative cap permits only a zero candidate. By default, task IDs and dependencies must match; set `"allow_topology_change": true` only after reviewing the change and comparable workload. This does not establish semantic equivalence.
+
+- **Exit 0:** all configured gates pass.
+- **Exit 1:** FAIL (budget exceeded) or BLOCKED (required evidence missing or topology not permitted).
+- **Exit 2:** invalid input/policy or file error.
+- JSON output retains individual checks and reasons, even when a FAIL and BLOCKED coexist.
+
+### CI integration (shell step)
+
+Run on the baseline and candidate workflow snapshots produced by your own trusted application or benchmark. Keep the budget policy outside candidate-controlled inputs, pin dependencies in production, and enforce equivalent workload and quality separately. A standalone packaged GitHub Action and OpenTelemetry import are future work.
+
+```yaml
+- name: Check declared workflow budgets
+  run: workflow-doctor check baseline.json candidate.json --policy trusted-policy.json
+```
+
 ## Define your own workflow
 
 ```json
@@ -74,7 +119,7 @@ To compare a potential improvement, create an override file:
 workflow-doctor compare workflow.json overrides.json
 ```
 
-The CLI emits JSON to stdout, errors to stderr and exits 2 on invalid input. The output includes modeled makespan, representative critical path, all zero-slack tasks, task start/finish times, slack, cost completeness, and scenario deltas. The rank command recomputes the DAG after speeding up each individual task by a factor (integer ceiling, cost held constant). It ranks modeled time saved, not return on investment. Ties are deterministic.
+The analysis and check commands emit JSON to stdout; errors go to stderr and invalid input exits 2. The output includes modeled makespan, representative critical path, all zero-slack tasks, task start/finish times, slack, cost completeness, and scenario deltas. The rank command recomputes the DAG after speeding up each individual task by a factor (integer ceiling, cost held constant). It ranks modeled time saved, not return on investment. Ties are deterministic.
 
 ## Reuse in Python or an agent
 
@@ -92,7 +137,7 @@ Topological sorting finds earliest possible start and finish times. A reverse pa
 
 ## Limitations
 
-This is not a runtime trace parser, LLM quality evaluator, policy enforcement layer, compliance certification, real-world latency predictor, or full scheduler. It models a fixed topology, one execution per task, deterministic durations, unconditional dependencies and unlimited parallel capacity. It does not model queues, workers, contention, retries, conditional routing, failures, caching, stochastic latency or provider prices. Results may be optimistic compared with actual systems. Do not use a modeled result as proof of production performance. Inputs must be authorized; avoid storing private traces or credentials.
+This is not a runtime trace parser, LLM quality evaluator, policy enforcement layer, compliance certification, real-world latency predictor, or full scheduler. Each supplied graph models a fixed topology, one execution per task, deterministic durations, unconditional dependencies and unlimited parallel capacity. It does not model queues, workers, contention, retries, conditional routing, failures, caching, stochastic latency or provider prices. Results may be optimistic compared with actual systems. Do not use a modeled result as proof of production performance. Inputs must be authorized; avoid storing private traces or credentials.
 
 ## Related work and research context
 
@@ -105,10 +150,12 @@ The commercial workflow example is an illustrative extension inspired by Rajesh 
 ```sh
 python -m pip install -e .
 python -m unittest discover -s tests -v
+# Optional with separately installed Playwright and Chromium:
+python tests/browser_smoke.py
 ```
 
 Contributions welcome via reproducible bug reports and focused pull requests. Include synthetic fixtures instead of private data. See [security notes](SECURITY.md). MIT-licensed.
 
 ## Interactive example
 
-Open [docs/demo.html](docs/demo.html) locally in a browser. The four-task example allows you to adjust both branches without installing Python. The demo is narrowly scoped to that synthetic example; arbitrary graphs use the CLI.
+Open [docs/demo.html](docs/demo.html) locally in a browser. The four-task example allows you to adjust both branches without installing Python. The demo is narrowly scoped to that synthetic example; arbitrary validated graphs use the report command above.
