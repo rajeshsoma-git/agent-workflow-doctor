@@ -1,0 +1,8 @@
+{
+  "tasks": [
+    {"id": "prepare", "duration_ms": 60000, "cost_microusd": 0},
+    {"id": "pricing", "duration_ms": 120000, "depends_on": ["prepare"], "cost_microusd": 20000},
+    {"id": "eligibility", "duration_ms": 480000, "depends_on": ["prepare"]},
+    {"id": "finalize", "duration_ms": 60000, "depends_on": ["pricing", "eligibility"], "cost_microusd": 0}
+  ]
+}
