@@ -1,0 +1,29 @@
+{
+  "tasks": [
+    {
+      "id": "a",
+      "duration_ms": 20,
+      "depends_on": []
+    },
+    {
+      "id": "b",
+      "duration_ms": 25,
+      "depends_on": []
+    },
+    {
+      "id": "c",
+      "duration_ms": 20,
+      "depends_on": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "d",
+      "duration_ms": 10,
+      "depends_on": [
+        "c"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "trace_id": "0123456789abcdef0123456789abcdef",
+  "dependencies_are_finish_to_start": true,
+  "tasks": [
+    {
+      "id": "a",
+      "span_id": "0000000000000002",
+      "depends_on": []
+    },
+    {
+      "id": "b",
+      "span_id": "0000000000000003",
+      "depends_on": []
+    },
+    {
+      "id": "c",
+      "span_id": "0000000000000004",
+      "depends_on": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "id": "d",
+      "span_id": "0000000000000005",
+      "depends_on": [
+        "c"
+      ]
+    }
+  ]
+}

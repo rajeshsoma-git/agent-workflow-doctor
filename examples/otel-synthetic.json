@@ -1,0 +1,57 @@
+{
+  "resourceSpans": [
+    {
+      "scopeSpans": [
+        {
+          "spans": [
+            {
+              "traceId": "0123456789abcdef0123456789abcdef",
+              "spanId": "0000000000000001",
+              "name": "synthetic",
+              "startTimeUnixNano": "1800000000000000000",
+              "endTimeUnixNano": "1800000000100000000"
+            },
+            {
+              "traceId": "0123456789abcdef0123456789abcdef",
+              "spanId": "0000000000000002",
+              "name": "synthetic",
+              "startTimeUnixNano": "1800000000010000000",
+              "endTimeUnixNano": "1800000000030000000",
+              "parentSpanId": "0000000000000001"
+            },
+            {
+              "traceId": "0123456789abcdef0123456789abcdef",
+              "spanId": "0000000000000003",
+              "name": "synthetic",
+              "startTimeUnixNano": "1800000000025000000",
+              "endTimeUnixNano": "1800000000050000000",
+              "parentSpanId": "0000000000000001",
+              "links": [
+                {
+                  "traceId": "0123456789abcdef0123456789abcdef",
+                  "spanId": "0000000000000002"
+                }
+              ]
+            },
+            {
+              "traceId": "0123456789abcdef0123456789abcdef",
+              "spanId": "0000000000000004",
+              "name": "synthetic",
+              "startTimeUnixNano": "1800000000060000000",
+              "endTimeUnixNano": "1800000000080000000",
+              "parentSpanId": "0000000000000001"
+            },
+            {
+              "traceId": "0123456789abcdef0123456789abcdef",
+              "spanId": "0000000000000005",
+              "name": "synthetic",
+              "startTimeUnixNano": "1800000000110000000",
+              "endTimeUnixNano": "1800000000120000000",
+              "parentSpanId": "0000000000000001"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
