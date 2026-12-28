@@ -1,0 +1,30 @@
+name: Agent Workflow Doctor
+description: Check declared AI workflow duration and cost against a trusted regression budget.
+branding:
+  icon: activity
+  color: blue
+inputs:
+  baseline:
+    description: Path relative to workspace, inside trusted/, to base workflow JSON.
+    required: true
+  candidate:
+    description: Path relative to workspace, inside candidate/, to proposed workflow JSON.
+    required: true
+  policy:
+    description: Path relative to workspace, inside trusted/, to base policy JSON.
+    required: true
+outputs:
+  status:
+    description: PASS, FAIL, BLOCKED or INVALID. Only PASS exits successfully.
+    value: ${{ steps.gate.outputs.status }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        AWD_ACTION_PATH: ${{ github.action_path }}
+        AWD_BASELINE: ${{ inputs.baseline }}
+        AWD_CANDIDATE: ${{ inputs.candidate }}
+        AWD_POLICY: ${{ inputs.policy }}
+      run: python3 -I -B "$AWD_ACTION_PATH/scripts/run_action.py"
