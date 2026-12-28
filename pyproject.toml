@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-workflow-doctor"
+version = "0.1.0"
+description = "Offline, deterministic preflight analysis for agent workflow DAGs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+keywords = ["agentic-ai", "critical-path", "workflow", "simulation", "llm"]
+
+[project.scripts]
+workflow-doctor = "agent_workflow_doctor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
