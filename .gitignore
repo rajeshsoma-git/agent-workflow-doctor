@@ -4,3 +4,8 @@ __pycache__/
 build/
 dist/
 .venv/
+
+# Private build and verification artifacts
+verification/
+deps/
+wheelhouse/

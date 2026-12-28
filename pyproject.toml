@@ -4,13 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-workflow-doctor"
-version = "0.2.0"
+version = "0.3.0a0"
 description = "Offline agent workflow analysis, regression budgets and visual debugging"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = []
 keywords = ["agentic-ai", "critical-path", "workflow", "simulation", "llm"]
+
+[project.optional-dependencies]
+langgraph = ["langgraph==1.3.6"]
 
 [project.scripts]
 workflow-doctor = "agent_workflow_doctor.cli:main"

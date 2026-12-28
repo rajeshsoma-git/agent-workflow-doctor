@@ -6,9 +6,13 @@ A deterministic, dependency-only preflight simulator for AI agent workflows. Mod
 
 No LLM API key. No telemetry. No service to deploy. No runtime dependencies.
 
-> **Status:** v0.2.0 preview. Model-based regression checks and a local interactive debugger. This is not a runtime observability system or proof of measured speedups.
+> **Status:** adapter-only v0.3.0a0 preview candidate; the public release remains [v0.2.0](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.2.0). This branch is not a release or a production observability system.
 
-## Try it in 60 seconds
+## Try it without installing anything
+
+[Open the interactive synthetic demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html). Change pricing vs eligibility and see which task affects total modeled time.
+
+## Run locally
 
 Python 3.10+ is required. From this repository directory:
 
@@ -83,7 +87,7 @@ At least one budget is required. All configured budgets must pass. Relative limi
 
 ### CI integration (shell step)
 
-Run on the baseline and candidate workflow snapshots produced by your own trusted application or benchmark. Keep the budget policy outside candidate-controlled inputs, pin dependencies in production, and enforce equivalent workload and quality separately. A standalone packaged GitHub Action and OpenTelemetry import are future work.
+Run on the baseline and candidate workflow snapshots produced by your own trusted application or benchmark. Keep the budget policy outside candidate-controlled inputs, pin dependencies in production, and enforce equivalent workload and quality separately. The reusable GitHub Action remains a separate experimental prototype, held pending genuine cross-fork validation. The experimental offline OTLP import is described below.
 
 ```yaml
 - name: Check declared workflow budgets
@@ -137,7 +141,7 @@ Topological sorting finds earliest possible start and finish times. A reverse pa
 
 ## Limitations
 
-This is not a runtime trace parser, LLM quality evaluator, policy enforcement layer, compliance certification, real-world latency predictor, or full scheduler. Each supplied graph models a fixed topology, one execution per task, deterministic durations, unconditional dependencies and unlimited parallel capacity. It does not model queues, workers, contention, retries, conditional routing, failures, caching, stochastic latency or provider prices. Results may be optimistic compared with actual systems. Do not use a modeled result as proof of production performance. Inputs must be authorized; avoid storing private traces or credentials.
+This is not a live runtime trace collector, LLM quality evaluator, policy enforcement layer, compliance certification, real-world latency predictor, or full scheduler. Each supplied graph models a fixed topology, one execution per task, deterministic durations, unconditional dependencies and unlimited parallel capacity. It does not model queues, workers, contention, retries, conditional routing, failures, caching, stochastic latency or provider prices. Results may be optimistic compared with actual systems. Do not use a modeled result as proof of production performance. Inputs must be authorized; avoid storing private traces or credentials.
 
 ## Related work and research context
 
@@ -159,3 +163,38 @@ Contributions welcome via reproducible bug reports and focused pull requests. In
 ## Interactive example
 
 Open [docs/demo.html](docs/demo.html) locally in a browser. The four-task example allows you to adjust both branches without installing Python. The demo is narrowly scoped to that synthetic example; arbitrary validated graphs use the report command above.
+## Experimental v0.3: local OTLP JSON import
+
+This experimental extension accepts one saved OTLP/HTTP JSON trace request, not a live collector, SDK-specific console output, JSON Lines, protobuf binary, Jaeger, or general-purpose trace backend. Synthetic fixtures only are shipped. It is not a full schema validator or OTLP receiver; ignored fields are not validated.
+
+```sh
+PYTHONPATH=src python -m agent_workflow_doctor.cli otel-summary examples/otel-synthetic.json
+PYTHONPATH=src python -m agent_workflow_doctor.cli otel-workflow examples/otel-synthetic.json --manifest examples/otel-manifest.json > /tmp/awd-explicit.json
+PYTHONPATH=src python -m agent_workflow_doctor.cli analyze /tmp/awd-explicit.json
+```
+
+Summary outputs one entry per trace: span/root counts, missing-parent and missing-interval counts, envelope and interval union/gap in exact decimal nanosecond strings. On the fixture, 5 spans yield 120 ms envelope, 110 ms union and 10 ms uncovered. Nested/overlapping spans are counted once in the union. These are observations of recorded timestamps, **not CPU/compute time, service utilization, a complete latency measurement, or causal critical path**. Distributed clocks may disagree; sampling, incomplete exports and unsynchronized clocks make completeness unknowable. Null cost stays unknown; no inference from attributes, tokens or billing. Zero durations are permitted when both timestamps are nonzero and equal. Zero/absent timestamps are treated as unknown; invalid reversed intervals, duplicate IDs and parent cycles fail closed. Missing expected resource/scope/span arrays and an explicitly empty export fail closed because they provide no usable evidence. Unknown unrelated fields are ignored. Multiple recorded roots are labeled ambiguous/nonconforming in the summary, and explicit conversion rejects them. Parent chains are checked iteratively with linear-time memoization.
+
+The separate explicit export requires an independently justified finish-to-start dependency list for every selected span and a caller attestation. It rejects missing/duplicate selections, incomplete recorded parent chains, selected ancestor/descendant pairs, invalid DAGs, and dependencies that contradict observed timestamps. Links, parent relationships and sequence are NEVER turned into finish-to-start edges automatically. The source of edge justification is caller responsibility; an attestation is not independently verified by software. Select only spans known to represent distinct model tasks; disjoint parent trees do not prove separate operations. **Duration is rounded UP independently per task to integer milliseconds (1 ns becomes 1 ms).** This matches existing core units, not measured equivalence; rounding may materially inflate tiny-duration tasks. For the synthetic example the caller-specified graph makespan is 55 ms under deterministic unlimited-concurrency assumptions, not a reconstruction of the 120 ms observation. Queues, gaps, contention, omitted work, clock skew, duration variability and external systems are not modeled. No cost data are emitted, preserving unknown costs.
+
+Save sanitized caller-authorized data only, locally. Names, attributes, events, links and resource contents are not included in CLI output, but trace IDs and task names remain potentially sensitive. Only use sanitized identifiers; duplicate-key errors omit raw key names. Input cap 1 MiB and 5,000 spans; explicit workflows capped at 500 tasks. This offline experimental subset accepts lowerCamelCase fields, hex IDs, and integer/string decimal timestamps; it deliberately rejects floating/exponential timestamp encodings. It is not a network parser or an OTLP compliance claim.
+
+References checked Dec. 28, 2026:
+- [OpenTelemetry OTLP specification, OTLP/HTTP JSON encoding](https://opentelemetry.io/docs/specs/otlp/) (v1.12.0 at check): hex identifiers, integer enum values, lowerCamelCase keys and 64-bit integer encoding.
+- [OpenTelemetry traces data model](https://opentelemetry.io/docs/specs/otel/trace/data-model/) (release candidate at check): parent causality, links, skew, incomplete traces. Trace causality is not the finish-to-start workflow scheduling model.
+- [OpenTelemetry tracing API](https://opentelemetry.io/docs/specs/otel/trace/api/): span identity, timing and relationships.
+
+Prototype tests use only locally constructed synthetic records. No real SDK/collector output or independent external experiment has been verified.
+
+[Reproduction guide and scope comparison](docs/adapter-preview.md).
+
+### Experimental LangGraph static model adapter
+
+The optional adapter supports a trusted uncompiled **LangGraph 1.3.6** (requires Python 3.11+; locally tested on Python 3.12)
+StateGraph with an explicitly modeled, unconditional linear sequence. Install
+from the checkout with `pip install ".[langgraph]"`. The caller provides
+durations, exact dependencies and optional costs, and explicitly attests the
+one-shot execution assumptions. The adapter does not measure runtime or prove
+that node code cannot change control flow. It rejects visible branching,
+cycles, nested compiled graphs and configured execution policies.
+See [the adapter contract](docs/langgraph-adapter.md).
