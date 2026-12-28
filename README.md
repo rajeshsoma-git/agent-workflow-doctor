@@ -6,15 +6,33 @@ A deterministic, dependency-only preflight simulator for AI agent workflows. Mod
 
 No LLM API key. No telemetry. No service to deploy. No runtime dependencies.
 
-> **Status:** adapter-only v0.3.0a0 preview candidate; the public release remains [v0.2.0](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.2.0). This branch is not a release or a production observability system.
+> **Public alpha:** [v0.3.0a0 — offline OTLP and restricted LangGraph adapters](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0). Non-production preview, not yet on PyPI. [Release checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52373223304) passed for Python 3.10/3.12/3.13, Chromium and the pinned LangGraph integration.
 
 ## Try it without installing anything
 
 [Open the interactive synthetic demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html). Change pricing vs eligibility and see which task affects total modeled time.
 
-## Run locally
+## Install the verified alpha
 
-Python 3.10+ is required. From this repository directory:
+Python 3.10+ is required. Download the [wheel and checksum](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0) from GitHub Releases. Verify the wheel against SHA256SUMS.txt, then run from your download directory:
+
+```sh
+python -m pip install agent_workflow_doctor-0.3.0a0-py3-none-any.whl
+workflow-doctor --version
+```
+
+Download or clone the [tagged source](https://github.com/rajeshsoma-git/agent-workflow-doctor/tree/v0.3.0a0) for the reproducible examples. From that source directory, use the installed CLI:
+
+```sh
+workflow-doctor analyze examples/quote.json
+workflow-doctor compare examples/quote.json examples/faster-pricing.json
+```
+
+Expected synthetic baseline: 600000 ms; faster pricing alone: 600000 ms. No performance claim beyond the supplied model.
+
+## Run from source
+
+From this repository directory:
 
 ```sh
 python -m pip install .
@@ -158,7 +176,7 @@ python -m unittest discover -s tests -v
 python tests/browser_smoke.py
 ```
 
-Contributions welcome via reproducible bug reports and focused pull requests. Include synthetic fixtures instead of private data. See [security notes](SECURITY.md). MIT-licensed.
+Contributions welcome via reproducible bug reports and focused pull requests. Start with the [contributor guide](CONTRIBUTING.md). Include only synthetic fixtures instead of private data. See [security notes](SECURITY.md). MIT-licensed.
 
 ## Interactive example
 
