@@ -1,0 +1,123 @@
+name: Package build (v0.2.0)
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/package-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: rajeshsoma-git/agent-workflow-doctor
+          ref: b698efb27f84e9909095dffdac8f893daec3935a
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Test and build exact release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = b698efb27f84e9909095dffdac8f893daec3935a
+          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
+          python -m pip install --disable-pip-version-check --no-deps setuptools==84.2.1 wheel==0.48.0 packaging==26.4
+          PYTHONPATH=src python -m unittest discover -s tests -v
+          python - <<'PY'
+          import os, tempfile, tomllib
+          from pathlib import Path
+          import setuptools.build_meta as build
+          import tarfile
+          with open("pyproject.toml", "rb") as f:
+              p = tomllib.load(f)["project"]
+          assert (p["name"], p["version"], p["dependencies"]) == ("agent-workflow-doctor", "0.2.0", [])
+          dist = Path("dist").resolve()
+          dist.mkdir(exist_ok=False)
+          src = dist / build.build_sdist(str(dist))
+          # Build the wheel from the generated sdist, not a second live checkout.
+          with tempfile.TemporaryDirectory() as temp, tarfile.open(src) as archive:
+              archive.extractall(temp, filter="data")
+              os.chdir(Path(temp) / "agent_workflow_doctor-0.2.0")
+              build.build_wheel(str(dist))
+          PY
+      - name: Verify archives, installation and digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64, csv, hashlib, io, stat, tarfile, zipfile
+          from email.parser import BytesParser
+          from pathlib import Path
+          pkg = "agent_workflow_doctor"
+          stem = pkg + "-0.2.0"
+          src = Path("dist") / (stem + ".tar.gz")
+          whl = Path("dist") / (stem + "-py3-none-any.whl")
+          assert set(Path("dist").iterdir()) == {src, whl}
+          code = {"__init__.py", "cli.py", "core.py", "debugger.html", "regression.py", "report.py"}
+          source_files = {"LICENSE", "README.md", "pyproject.toml"}
+          egg = {"PKG-INFO", "SOURCES.txt", "dependency_links.txt", "entry_points.txt", "top_level.txt"}
+          sfiles = source_files | {"PKG-INFO", "setup.cfg", "tests/test_core.py", "tests/test_regression.py"}
+          sfiles |= {f"src/{pkg}/{x}" for x in code} | {f"src/{pkg}.egg-info/{x}" for x in egg}
+          def metadata(raw):
+              m = BytesParser().parsebytes(raw)
+              assert m["Name"] == "agent-workflow-doctor" and m["Version"] == "0.2.0"
+              assert m["Requires-Python"] == ">=3.10" and not m.get_all("Requires-Dist")
+          with tarfile.open(src) as t:
+              members = t.getmembers()
+              names = [m.name for m in members]
+              assert len(set(names)) == len(names)
+              assert all(m.isfile() or m.isdir() for m in members)
+              expected = {f"{stem}/{x}" for x in sfiles}
+              assert {m.name for m in members if m.isfile()} == expected
+              allowed_dirs = {str(p) for x in expected for p in Path(x).parents} - {"."}
+              assert {m.name for m in members if m.isdir()} <= allowed_dirs
+              metadata(t.extractfile(f"{stem}/PKG-INFO").read())
+              for x in source_files | {f"src/{pkg}/{n}" for n in code}:
+                  assert t.extractfile(f"{stem}/{x}").read() == Path(x).read_bytes()
+          di = stem + ".dist-info/"
+          winfo = {"METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD", "licenses/LICENSE"}
+          with zipfile.ZipFile(whl) as z:
+              names = z.namelist()
+              assert len(names) == len(set(names))
+              assert set(names) == {f"{pkg}/{n}" for n in code} | {di + x for x in winfo}
+              assert not any(stat.S_ISLNK(x.external_attr >> 16) for x in z.infolist())
+              assert z.testzip() is None
+              metadata(z.read(di + "METADATA"))
+              for n in code:
+                  assert z.read(f"{pkg}/{n}") == Path(f"src/{pkg}/{n}").read_bytes()
+              assert z.read(di + "licenses/LICENSE") == Path("LICENSE").read_bytes()
+              seen = set()
+              for name, digest, size in csv.reader(io.StringIO(z.read(di + "RECORD").decode())):
+                  assert name not in seen and name in names
+                  seen.add(name)
+                  if name == di + "RECORD":
+                      assert not digest and not size
+                  else:
+                      body = z.read(name)
+                      h = base64.urlsafe_b64encode(hashlib.sha256(body).digest()).decode().rstrip("=")
+                      assert digest == "sha256=" + h and int(size) == len(body)
+              assert seen == set(names)
+          PY
+          python -m venv "$RUNNER_TEMP/awd-venv"
+          "$RUNNER_TEMP/awd-venv/bin/python" -m pip install --disable-pip-version-check --no-index --no-deps dist/*.whl
+          mkdir "$RUNNER_TEMP/awd-smoke"
+          cp examples/quote.json "$RUNNER_TEMP/awd-smoke/"
+          cp examples/regression-*.json "$RUNNER_TEMP/awd-smoke/"
+          cd "$RUNNER_TEMP/awd-smoke"
+          "$RUNNER_TEMP/awd-venv/bin/workflow-doctor" analyze quote.json > result.json
+          "$RUNNER_TEMP/awd-venv/bin/python" -c 'import json,importlib.metadata as m; assert m.version("agent-workflow-doctor")=="0.2.0"; assert json.load(open("result.json"))["makespan_ms"] == 600000'
+          "$RUNNER_TEMP/awd-venv/bin/workflow-doctor" report regression-baseline.json regression-candidate.json --policy regression-policy.json --output report.html
+          test -s report.html
+          cd "$GITHUB_WORKSPACE"
+          sha256sum dist/* | tee SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package-v0.2.0
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            SHA256SUMS
+          if-no-files-found: error
