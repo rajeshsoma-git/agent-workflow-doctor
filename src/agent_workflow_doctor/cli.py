@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 from .core import analyze, compare, rank_speedups, WorkflowError
 from . import __version__
+from .regression import check_regression
+from .report import render_report
 
 MAX_BYTES = 1024 * 1024
 
@@ -37,6 +39,15 @@ def main(argv=None):
             s.add_argument("overrides")
         if name == "rank":
             s.add_argument("--factor", type=int, default=2)
+    gate = sub.add_parser("check", help="check a candidate against predeclared budgets")
+    gate.add_argument("workflow", help="baseline full workflow JSON")
+    gate.add_argument("candidate", help="candidate full workflow JSON")
+    gate.add_argument("--policy", required=True, help="budget policy JSON")
+    report = sub.add_parser("report", help="generate a self-contained interactive HTML debugger")
+    report.add_argument("workflow")
+    report.add_argument("candidate", nargs="?")
+    report.add_argument("--policy")
+    report.add_argument("--output", required=True, help="new HTML path (will not overwrite)")
     args = p.parse_args(argv)
     try:
         raw = load(args.workflow)
@@ -44,8 +55,18 @@ def main(argv=None):
             result = analyze(raw)
         elif args.command == "compare":
             result = compare(raw, load(args.overrides))
-        else:
+        elif args.command == "rank":
             result = rank_speedups(raw, args.factor)
+        elif args.command == "check":
+            result = check_regression(raw, load(args.candidate), load(args.policy))
+            print(json.dumps(result, indent=2, allow_nan=False))
+            return 0 if result["status"] == "PASS" else 1
+        else:
+            html = render_report(raw, load(args.candidate) if args.candidate else None,
+                                 load(args.policy) if args.policy else None)
+            with Path(args.output).open("x", encoding="utf-8") as f:
+                f.write(html)
+            return 0
         print(json.dumps(result, indent=2, allow_nan=False))
         return 0
     except (OSError, ValueError, RecursionError) as exc:
