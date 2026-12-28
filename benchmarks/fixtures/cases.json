@@ -1,0 +1,768 @@
+{
+  "schema_version": 1,
+  "provenance": "AI-authored synthetic fixtures and hand-derived expectations; not independent external validation",
+  "cases": [
+    {
+      "id": "enterprise-quote",
+      "kind": "model",
+      "workflow": {
+        "tasks": [
+          {
+            "id": "prepare",
+            "duration_ms": 60000,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "pricing",
+            "duration_ms": 120000,
+            "depends_on": [
+              "prepare"
+            ],
+            "cost_microusd": 20000
+          },
+          {
+            "id": "eligibility",
+            "duration_ms": 480000,
+            "depends_on": [
+              "prepare"
+            ]
+          },
+          {
+            "id": "finalize",
+            "duration_ms": 60000,
+            "depends_on": [
+              "pricing",
+              "eligibility"
+            ],
+            "cost_microusd": 0
+          }
+        ]
+      },
+      "expected": {
+        "makespan_ms": 600000,
+        "known_cost_microusd": 20000,
+        "total_cost_microusd": null,
+        "unknown_cost_tasks": [
+          "eligibility"
+        ],
+        "critical_tasks": [
+          "eligibility",
+          "finalize",
+          "prepare"
+        ]
+      }
+    },
+    {
+      "id": "parallel-rag",
+      "kind": "model",
+      "workflow": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "expected": {
+        "makespan_ms": 2700,
+        "known_cost_microusd": 13000,
+        "total_cost_microusd": 13000,
+        "unknown_cost_tasks": [],
+        "critical_tasks": [
+          "generate",
+          "query",
+          "retrieve",
+          "validate"
+        ]
+      }
+    },
+    {
+      "id": "multi-agent",
+      "kind": "model",
+      "workflow": {
+        "tasks": [
+          {
+            "id": "plan",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "research",
+            "duration_ms": 300,
+            "depends_on": [
+              "plan"
+            ],
+            "cost_microusd": 2000
+          },
+          {
+            "id": "risk",
+            "duration_ms": 500,
+            "depends_on": [
+              "plan"
+            ],
+            "cost_microusd": 3000
+          },
+          {
+            "id": "compose",
+            "duration_ms": 200,
+            "depends_on": [
+              "research",
+              "risk"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "audit",
+            "duration_ms": 100,
+            "depends_on": [
+              "compose"
+            ],
+            "cost_microusd": 500
+          },
+          {
+            "id": "respond",
+            "duration_ms": 50,
+            "depends_on": [
+              "audit"
+            ],
+            "cost_microusd": 100
+          }
+        ]
+      },
+      "expected": {
+        "makespan_ms": 950,
+        "known_cost_microusd": 10600,
+        "total_cost_microusd": 10600,
+        "unknown_cost_tasks": [],
+        "critical_tasks": [
+          "audit",
+          "compose",
+          "plan",
+          "respond",
+          "risk"
+        ]
+      }
+    },
+    {
+      "id": "cycle",
+      "kind": "invalid",
+      "workflow": {
+        "tasks": [
+          {
+            "id": "a",
+            "duration_ms": 1,
+            "depends_on": [
+              "b"
+            ],
+            "cost_microusd": 0
+          },
+          {
+            "id": "b",
+            "duration_ms": 1,
+            "depends_on": [
+              "a"
+            ],
+            "cost_microusd": 0
+          }
+        ]
+      },
+      "expected": {
+        "status": "INVALID",
+        "reason_contains": "dependency cycle"
+      }
+    },
+    {
+      "id": "missing-dependency",
+      "kind": "invalid",
+      "workflow": {
+        "tasks": [
+          {
+            "id": "a",
+            "duration_ms": 1,
+            "depends_on": [
+              "missing"
+            ],
+            "cost_microusd": 0
+          }
+        ]
+      },
+      "expected": {
+        "status": "INVALID",
+        "reason_contains": "unknown dependency"
+      }
+    },
+    {
+      "id": "budget-pass",
+      "kind": "regression",
+      "baseline": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "candidate": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "policy": {
+        "max_makespan_increase_bps": 1000,
+        "max_cost_increase_bps": 1000
+      },
+      "expected": {
+        "status": "PASS",
+        "checks": {
+          "topology": "PASS",
+          "max_makespan_increase_bps": "PASS",
+          "max_cost_increase_bps": "PASS"
+        }
+      }
+    },
+    {
+      "id": "budget-fail",
+      "kind": "regression",
+      "baseline": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "candidate": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 1600,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "policy": {
+        "max_makespan_increase_bps": 1000,
+        "max_total_cost_microusd": 13000
+      },
+      "expected": {
+        "status": "FAIL",
+        "checks": {
+          "topology": "PASS",
+          "max_makespan_increase_bps": "FAIL",
+          "max_total_cost_microusd": "PASS"
+        }
+      }
+    },
+    {
+      "id": "unknown-cost",
+      "kind": "regression",
+      "baseline": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "candidate": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ]
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "policy": {
+        "max_total_cost_microusd": 15000
+      },
+      "expected": {
+        "status": "BLOCKED",
+        "checks": {
+          "topology": "PASS",
+          "max_total_cost_microusd": "BLOCKED"
+        }
+      }
+    },
+    {
+      "id": "topology-blocked",
+      "kind": "regression",
+      "baseline": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "candidate": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "policy": {
+        "max_makespan_ms": 2700
+      },
+      "expected": {
+        "status": "BLOCKED",
+        "checks": {
+          "topology": "BLOCKED",
+          "max_makespan_ms": "PASS"
+        }
+      }
+    },
+    {
+      "id": "topology-opt-in",
+      "kind": "regression",
+      "baseline": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve",
+              "policy"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "candidate": {
+        "tasks": [
+          {
+            "id": "query",
+            "duration_ms": 100,
+            "depends_on": [],
+            "cost_microusd": 0
+          },
+          {
+            "id": "retrieve",
+            "duration_ms": 800,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 4000
+          },
+          {
+            "id": "policy",
+            "duration_ms": 150,
+            "depends_on": [
+              "query"
+            ],
+            "cost_microusd": 1000
+          },
+          {
+            "id": "generate",
+            "duration_ms": 1400,
+            "depends_on": [
+              "retrieve"
+            ],
+            "cost_microusd": 7000
+          },
+          {
+            "id": "validate",
+            "duration_ms": 400,
+            "depends_on": [
+              "generate"
+            ],
+            "cost_microusd": 1000
+          }
+        ]
+      },
+      "policy": {
+        "max_makespan_ms": 2700,
+        "allow_topology_change": true
+      },
+      "expected": {
+        "status": "PASS",
+        "checks": {
+          "topology": "PASS",
+          "max_makespan_ms": "PASS"
+        }
+      }
+    },
+    {
+      "id": "zero-relative-baseline",
+      "kind": "regression",
+      "baseline": {
+        "tasks": [
+          {
+            "id": "x",
+            "duration_ms": 0,
+            "depends_on": [],
+            "cost_microusd": 0
+          }
+        ]
+      },
+      "candidate": {
+        "tasks": [
+          {
+            "id": "x",
+            "duration_ms": 1,
+            "depends_on": [],
+            "cost_microusd": 0
+          }
+        ]
+      },
+      "policy": {
+        "max_makespan_increase_bps": 1000
+      },
+      "expected": {
+        "status": "FAIL",
+        "checks": {
+          "topology": "PASS",
+          "max_makespan_increase_bps": "FAIL"
+        }
+      }
+    }
+  ]
+}

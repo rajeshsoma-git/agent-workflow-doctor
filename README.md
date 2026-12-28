@@ -30,6 +30,22 @@ workflow-doctor compare examples/quote.json examples/faster-pricing.json
 
 Expected synthetic baseline: 600000 ms; faster pricing alone: 600000 ms. No performance claim beyond the supplied model.
 
+## Scenario optimizer (development preview)
+
+Compare explicit hypothetical alternatives against duration and cost budgets, and
+see the non-dominated trade-offs with the exact reasons an option is blocked or
+infeasible. This is a **source-only development preview**; the tagged v0.3 alpha
+above does not include this command.
+
+```sh
+PYTHONPATH=src python -m agent_workflow_doctor.cli scenarios examples/scenarios-baseline.json examples/scenarios-manifest.json --policy examples/scenarios-policy.json
+```
+
+Budget passes are modeled under the supplied assumptions, not runtime measurements,
+quality guarantees or proof of equivalent work. Unknown cost is never treated as
+zero. See [scenario comparison](docs/scenario-optimizer.md) and the
+[synthetic consistency lab](benchmarks/README.md).
+
 ## Run from source
 
 From this repository directory:

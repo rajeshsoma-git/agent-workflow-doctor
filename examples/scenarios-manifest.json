@@ -1,0 +1,7 @@
+{"scenarios":[
+ {"id":"fast","workflow":{"tasks":[{"id":"prepare","duration_ms":10,"depends_on":[],"cost_microusd":15},{"id":"validate","duration_ms":15,"depends_on":["prepare"],"cost_microusd":25}]}},
+ {"id":"cheap","workflow":{"tasks":[{"id":"prepare","duration_ms":35,"depends_on":[],"cost_microusd":5},{"id":"validate","duration_ms":40,"depends_on":["prepare"],"cost_microusd":10}]}},
+ {"id":"unknown_cost","workflow":{"tasks":[{"id":"prepare","duration_ms":5,"depends_on":[]},{"id":"validate","duration_ms":5,"depends_on":["prepare"],"cost_microusd":5}]}},
+ {"id":"over_budget","workflow":{"tasks":[{"id":"prepare","duration_ms":55,"depends_on":[],"cost_microusd":5},{"id":"validate","duration_ms":60,"depends_on":["prepare"],"cost_microusd":5}]}},
+ {"id":"parallel","workflow":{"tasks":[{"id":"prepare","duration_ms":20,"depends_on":[],"cost_microusd":10},{"id":"validate","duration_ms":30,"depends_on":[],"cost_microusd":20}]}}
+]}
