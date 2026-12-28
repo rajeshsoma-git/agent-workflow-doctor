@@ -8,6 +8,7 @@ from . import __version__
 from .regression import check_regression
 from .report import render_report
 from .otel import summarize, explicit_workflow
+from .scenarios import optimize_scenarios
 
 MAX_BYTES = 1024 * 1024
 
@@ -54,6 +55,10 @@ def main(argv=None):
     convert = sub.add_parser("otel-workflow", help="map spans to a model with explicit dependencies; durations rounded UP to whole milliseconds")
     convert.add_argument("workflow", help="local OTLP trace request JSON")
     convert.add_argument("--manifest", required=True, help="attested finish-to-start graph; each positive duration is rounded up (1 ns becomes 1 ms), not measured equivalence")
+    scenarios = sub.add_parser("scenarios", help="compare explicit workflow candidates under modeled budgets")
+    scenarios.add_argument("workflow", help="baseline workflow")
+    scenarios.add_argument("manifest", help="scenario manifest with full candidate workflows")
+    scenarios.add_argument("--policy", required=True, help="budget policy JSON")
     args = p.parse_args(argv)
     try:
         raw = load(args.workflow)
@@ -67,6 +72,8 @@ def main(argv=None):
             result = summarize(raw)
         elif args.command == "otel-workflow":
             result = explicit_workflow(raw, load(args.manifest))
+        elif args.command == "scenarios":
+            result = optimize_scenarios(raw, load(args.manifest), load(args.policy))
         elif args.command == "check":
             result = check_regression(raw, load(args.candidate), load(args.policy))
             print(json.dumps(result, indent=2, allow_nan=False))
