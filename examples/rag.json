@@ -1,0 +1,1 @@
+{"tasks":[{"id":"query","duration_ms":100},{"id":"retrieve","duration_ms":800,"depends_on":["query"]},{"id":"policy_check","duration_ms":150,"depends_on":["query"]},{"id":"generate","duration_ms":1400,"depends_on":["retrieve","policy_check"]},{"id":"validate","duration_ms":400,"depends_on":["generate"]}]}
