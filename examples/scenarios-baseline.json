@@ -1,0 +1,1 @@
+{"tasks":[{"id":"prepare","duration_ms":20,"depends_on":[],"cost_microusd":10},{"id":"validate","duration_ms":30,"depends_on":["prepare"],"cost_microusd":20}]}
