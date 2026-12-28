@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-workflow-doctor"
-version = "0.1.0"
-description = "Offline, deterministic preflight analysis for agent workflow DAGs"
+version = "0.2.0"
+description = "Offline agent workflow analysis, regression budgets and visual debugging"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -17,3 +17,10 @@ workflow-doctor = "agent_workflow_doctor.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+agent_workflow_doctor = ["debugger.html"]
+
+[project.urls]
+Homepage = "https://github.com/rajeshsoma-git/agent-workflow-doctor"
+Issues = "https://github.com/rajeshsoma-git/agent-workflow-doctor/issues"
