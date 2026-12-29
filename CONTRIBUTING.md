@@ -1,6 +1,6 @@
 # Contributing
 
-Start with the [Scenario Lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) or the [critical-path demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html). The Scenario Lab is a development preview; its CLI command requires the current source, not the [published v0.3 alpha](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0).
+Start with the [Scenario Lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) or the [critical-path demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html). For CLI replay, install the [v0.5.0a0 wheel](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.5.0a0) or use the matching source tree.
 
 ## Reproduce a result
 
@@ -17,7 +17,7 @@ The first two commands should show a 600000 ms modeled baseline and unchanged ma
 
 ## Independently try a scenario
 
-In the Scenario Lab, set your own declared duration or cost limit and download the resulting JSON inputs. To reproduce in the development CLI, use a checkout containing the scenario optimizer and run the command documented in [docs/scenario-optimizer.md](docs/scenario-optimizer.md). Share synthetic inputs only, along with the pinned commit, expected result and actual result. Negative results are welcome. A browser demonstration, project test or self-reported result is not evidence of production use or independent adoption.
+In the Scenario Lab, set your own declared duration or cost limit and download the resulting JSON inputs. To reproduce locally, follow the [README replay instructions](README.md#quick-start-no-installation). Share synthetic inputs only, along with the pinned commit, expected result and actual result. Negative results are welcome. A browser demonstration, project test or self-reported result is not evidence of production use or independent adoption.
 
 ## Useful issues
 

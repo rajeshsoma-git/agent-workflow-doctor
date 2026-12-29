@@ -4,7 +4,7 @@
 
 An offline, deterministic preflight tool for AI agent workflows: analyze dependency graphs, compare proposed configurations, inspect cost and latency trade-offs, and catch modeled budget regressions.
 
-[**Try the Scenario Lab**](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) · [Critical-path demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html) · [Download the public alpha](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0) · [Contribute](CONTRIBUTING.md)
+[**Try the Scenario Lab**](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) · [Critical-path demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html) · [Download v0.5.0a0](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.5.0a0) · [Contribute](CONTRIBUTING.md)
 
 [![Scenario Lab: synthetic latency and cost trade-offs](docs/assets/social-preview.png)](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html)
 
@@ -12,18 +12,20 @@ An offline, deterministic preflight tool for AI agent workflows: analyze depende
 
 1. Open the [Scenario Lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html).
 2. Choose **Both constraints**: a 30 ms duration cap and a 20 micro-USD declared-cost cap.
-3. Inspect why the 25 ms / 40 micro-USD alternative fails the cost cap and the 75 ms / 15 micro-USD alternative fails the duration cap. Download the input JSON to reproduce the scenario using the development CLI.
+3. Inspect why the 25 ms / 40 micro-USD alternative fails the cost cap and the 75 ms / 15 micro-USD alternative fails the duration cap. Download the input JSON to reproduce the scenario with the v0.5 alpha CLI.
 
 The example is synthetic, not a measurement of production performance. With both caps active, the supplied defaults offer no eligible complete-cost alternative. Missing required cost blocks a comparison rather than being treated as zero.
 
 [View the actual Scenario Lab screen](docs/assets/scenario-lab-both-constraints.jpg).
 
-**Replay your result locally.** Download all three JSON files from the lab into one folder. From that folder, in a fresh Python 3.10+ virtual environment with Git installed, run the following commands. This installs the pinned development preview with the optimizer. The v0.3 alpha below lacks the `scenarios` command.
+**Replay your result locally.** Download the [v0.5.0a0 wheel and SHA256SUMS.txt](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.5.0a0) and check the wheel's SHA-256 against the manifest. Save all three JSON files from the lab beside the wheel. In that folder, using a fresh Python 3.10+ virtual environment, run
 
 ~~~sh
-python -m pip install "git+https://github.com/rajeshsoma-git/agent-workflow-doctor.git@b96fd82c47e63ac4c51a040ed329906a4e2f93fa"
+python -m pip install --no-index agent_workflow_doctor-0.5.0a0-py3-none-any.whl
 workflow-doctor scenarios baseline.json manifest.json --policy policy.json
 ~~~
+
+For a ready-made comparison, extract the release's **scenario-replay.zip** into a separate folder. From there, run the same scenarios command with `policy.json`, then replace it with `both.json`. The first result lists baseline, cheap and fast in `pareto_ids`. The second list is empty.
 
 Compare each option’s status with the browser table. If they disagree, [report a reproducible mismatch](https://github.com/rajeshsoma-git/agent-workflow-doctor/issues/new) with the synthetic inputs, CLI version and expected versus actual result. Keep private traces and credentials out of reports.
 
@@ -32,20 +34,13 @@ Compare each option’s status with the browser table. If they disagree, [report
 | Availability | What you can try |
 |---|---|
 | Public release [v0.3.0a0](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0) | Critical-path analysis, regression budgets, offline debugger, experimental offline OTLP and restricted LangGraph adapters. |
-| Development preview (main, v0.5.0a0 source) | Scenario comparison and Pareto trade-offs, plus the browser Scenario Lab. This is not part of the tagged v0.3 alpha or published on PyPI. |
+| [v0.5.0a0 prerelease](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.5.0a0) | Adds scenario comparison and Pareto trade-offs. Install the GitHub wheel for CLI replay. The browser lab runs without installation. |
 
-Public alpha: non-production preview. [Release checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52373223304) passed for Python 3.10/3.12/3.13, Chromium and the pinned LangGraph integration. [Post-merge development checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52406004965) passed, including 188 fixed-demo UI states checked against the Python optimizer. These are project-generated synthetic tests, not independent validation.
+Public alpha: non-production preview. [Release checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52417644078) passed for Python 3.10/3.12/3.13, Chromium and the pinned LangGraph integration. [Post-merge development checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52406004965) passed, including 188 fixed-demo UI states checked against the Python optimizer. These are project-generated synthetic tests, not independent validation.
 
-## Install the verified alpha
+## Try the critical-path example with the installed CLI
 
-Python 3.10+ is required. Download the [wheel and checksum](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0) from GitHub Releases. Verify the wheel against SHA256SUMS.txt, then run from your download directory:
-
-```sh
-python -m pip install agent_workflow_doctor-0.3.0a0-py3-none-any.whl
-workflow-doctor --version
-```
-
-Download or clone the [tagged source](https://github.com/rajeshsoma-git/agent-workflow-doctor/tree/v0.3.0a0) for the reproducible examples. From that source directory, use the installed CLI:
+Download or clone the [tagged source](https://github.com/rajeshsoma-git/agent-workflow-doctor/tree/v0.5.0a0) for the reproducible examples. From that source directory, use the installed CLI:
 
 ```sh
 workflow-doctor analyze examples/quote.json
@@ -54,17 +49,16 @@ workflow-doctor compare examples/quote.json examples/faster-pricing.json
 
 Expected synthetic baseline: 600000 ms; faster pricing alone: 600000 ms. No performance claim beyond the supplied model.
 
-## Scenario optimizer (development preview)
+## Scenario optimizer (v0.5 alpha)
 
 [Open the interactive scenario lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) (synthetic examples only). Adjust latency and cost budgets, inspect all decisions, and download the exact inputs for CLI reproduction. No install or API key needed.
 
 Compare explicit hypothetical alternatives against duration and cost budgets, and
 see the non-dominated trade-offs with the exact reasons an option is blocked or
-infeasible. This is a **source-only development preview**; the tagged v0.3 alpha
-above does not include this command.
+infeasible. Use the v0.5.0a0 wheel or the matching source tree.
 
 ```sh
-PYTHONPATH=src python -m agent_workflow_doctor.cli scenarios examples/scenarios-baseline.json examples/scenarios-manifest.json --policy examples/scenarios-policy.json
+workflow-doctor scenarios examples/scenarios-baseline.json examples/scenarios-manifest.json --policy examples/scenarios-policy.json
 ```
 
 Budget passes are modeled under the supplied assumptions, not runtime measurements,
