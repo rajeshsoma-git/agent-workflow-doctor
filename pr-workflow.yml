@@ -1,0 +1,31 @@
+# Copy to .github/workflows/agent-workflow-budget.yml only after action release.
+# Replace the action SHA placeholder with the reviewed, published full commit.
+name: Agent workflow budget
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout trusted base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          path: trusted
+      - name: Checkout candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          path: candidate
+      - name: Evaluate declared budgets
+        uses: rajeshsoma-git/agent-workflow-doctor@REPLACE_WITH_REVIEWED_FULL_ACTION_COMMIT_SHA
+        with:
+          baseline: trusted/examples/regression-baseline.json
+          candidate: candidate/examples/regression-baseline.json
+          policy: trusted/examples/regression-policy.json
