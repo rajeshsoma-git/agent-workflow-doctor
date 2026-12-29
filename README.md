@@ -10,7 +10,18 @@ No LLM API key. No telemetry. No service to deploy. No runtime dependencies.
 
 ## Try it without installing anything
 
-[Open the interactive synthetic demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html). Change pricing vs eligibility and see which task affects total modeled time.
+[Open the Scenario Lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) · [Try the critical-path demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html)
+
+**Which optimization would you ship?** In the synthetic Scenario Lab, try the latency cap and the cost cap separately, then apply both. Look for the option that meets both limits. If none qualifies, inspect the reasons before relaxing a constraint. A missing cost is never counted as zero.
+
+**Replay your result locally.** Download all three JSON files from the lab into one folder. From that folder, in a fresh Python 3.10+ virtual environment with Git installed, run the following commands. This installs the pinned development preview with the optimizer. The v0.3 alpha below lacks the `scenarios` command.
+
+~~~sh
+python -m pip install "git+https://github.com/rajeshsoma-git/agent-workflow-doctor.git@b96fd82c47e63ac4c51a040ed329906a4e2f93fa"
+workflow-doctor scenarios baseline.json manifest.json --policy policy.json
+~~~
+
+Compare each option’s status with the browser table. If they disagree, [report a reproducible mismatch](https://github.com/rajeshsoma-git/agent-workflow-doctor/issues/new) with the synthetic inputs, CLI version and expected versus actual result. Keep private traces and credentials out of reports.
 
 ## Install the verified alpha
 
