@@ -1,16 +1,40 @@
 # Agent Workflow Doctor
 
-**A 10× faster AI component can make a workflow 0% faster. Find out why before deploying it.**
+**A 10× faster AI component can make a workflow 0% faster. Find the bottleneck before you deploy.**
 
-A deterministic, dependency-only preflight simulator for AI agent workflows. Model a workflow as a directed acyclic graph (DAG), locate its critical path, compare proposed optimizations, and identify which individual task speedups would actually reduce end-to-end time.
+An offline, deterministic preflight tool for AI agent workflows: analyze dependency graphs, compare proposed configurations, inspect cost and latency trade-offs, and catch modeled budget regressions.
 
-No LLM API key. No telemetry. No service to deploy. No runtime dependencies.
+[**Try the Scenario Lab**](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html) · [Critical-path demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html) · [Download the public alpha](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0) · [Contribute](CONTRIBUTING.md)
 
-> **Public alpha:** [v0.3.0a0 — offline OTLP and restricted LangGraph adapters](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0). Non-production preview, not yet on PyPI. [Release checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52373223304) passed for Python 3.10/3.12/3.13, Chromium and the pinned LangGraph integration.
+[![Scenario Lab: synthetic latency and cost trade-offs](docs/assets/social-preview.png)](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html)
 
-## Try it without installing anything
+### Quick start (no installation)
 
-[Open the interactive synthetic demo](https://rajeshsoma-git.github.io/agent-workflow-doctor/demo.html). Change pricing vs eligibility and see which task affects total modeled time.
+1. Open the [Scenario Lab](https://rajeshsoma-git.github.io/agent-workflow-doctor/optimizer-demo.html).
+2. Choose **Both constraints**: a 30 ms duration cap and a 20 micro-USD declared-cost cap.
+3. Inspect why the 25 ms / 40 micro-USD alternative fails the cost cap and the 75 ms / 15 micro-USD alternative fails the duration cap. Download the input JSON to reproduce the scenario using the development CLI.
+
+The example is synthetic, not a measurement of production performance. With both caps active, the supplied defaults offer no eligible complete-cost alternative. Missing required cost blocks a comparison rather than being treated as zero.
+
+[View the actual Scenario Lab screen](docs/assets/scenario-lab-both-constraints.jpg).
+
+**Replay your result locally.** Download all three JSON files from the lab into one folder. From that folder, in a fresh Python 3.10+ virtual environment with Git installed, run the following commands. This installs the pinned development preview with the optimizer. The v0.3 alpha below lacks the `scenarios` command.
+
+~~~sh
+python -m pip install "git+https://github.com/rajeshsoma-git/agent-workflow-doctor.git@b96fd82c47e63ac4c51a040ed329906a4e2f93fa"
+workflow-doctor scenarios baseline.json manifest.json --policy policy.json
+~~~
+
+Compare each option’s status with the browser table. If they disagree, [report a reproducible mismatch](https://github.com/rajeshsoma-git/agent-workflow-doctor/issues/new) with the synthetic inputs, CLI version and expected versus actual result. Keep private traces and credentials out of reports.
+
+**No API key. No network requests from the Scenario Lab after loading. No data upload.** The core runtime has no external runtime dependencies; optional adapters and build tools have their own dependencies.
+
+| Availability | What you can try |
+|---|---|
+| Public release [v0.3.0a0](https://github.com/rajeshsoma-git/agent-workflow-doctor/releases/tag/v0.3.0a0) | Critical-path analysis, regression budgets, offline debugger, experimental offline OTLP and restricted LangGraph adapters. |
+| Development preview (main, v0.5.0a0 source) | Scenario comparison and Pareto trade-offs, plus the browser Scenario Lab. This is not part of the tagged v0.3 alpha or published on PyPI. |
+
+Public alpha: non-production preview. [Release checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52373223304) passed for Python 3.10/3.12/3.13, Chromium and the pinned LangGraph integration. [Post-merge development checks](https://github.com/rajeshsoma-git/agent-workflow-doctor/actions/runs/52406004965) passed, including 188 fixed-demo UI states checked against the Python optimizer. These are project-generated synthetic tests, not independent validation.
 
 ## Install the verified alpha
 
